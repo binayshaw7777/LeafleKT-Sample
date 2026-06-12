@@ -17,6 +17,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        mavenLocal()
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -30,3 +31,4 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+include(":shared-core")

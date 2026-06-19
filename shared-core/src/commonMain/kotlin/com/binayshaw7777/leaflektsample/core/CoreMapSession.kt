@@ -32,4 +32,6 @@ class CoreMapSession(private val controller: PlatformMapController) {
     }
 
     fun centerOnLocation() = controller.centerOnLocation(16.0)
+
+    fun clearAndReset() = controller.clearAll()
 }

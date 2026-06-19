@@ -2,13 +2,9 @@ package com.binayshaw7777.leaflektsample.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.binayshaw7777.leaflekt.LeaflektController
 import com.binayshaw7777.leaflekt.LeaflektMapStyle
 import com.binayshaw7777.leaflektsample.core.api.DirectionsEndpoint
-import com.binayshaw7777.leaflektsample.core.api.DirectionsRoute
-import com.binayshaw7777.leaflektsample.core.api.Location
 import com.binayshaw7777.leaflektsample.core.api.OlaMapsService
-import com.binayshaw7777.leaflektsample.core.api.PlaceDetails
 import com.binayshaw7777.leaflektsample.core.api.Prediction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -25,24 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class MapUiState(
-    val selectedTab: SampleTab = SampleTab.Explore,
-    val selectedMapStyle: LeaflektMapStyle = LeaflektMapStyle.CartoDark,
-    val showStyleSheet: Boolean = false,
-    val controller: LeaflektController? = null,
-    val exploreSearchQuery: String = "",
-    val isExploreSearchLoading: Boolean = false,
-    val selectedExplorePlace: PlaceDetails? = null,
-    val activeDirectionsEndpoint: DirectionsEndpoint = DirectionsEndpoint.Origin,
-    val directionsSearchQuery: String = "",
-    val isDirectionsSearchLoading: Boolean = false,
-    val selectedOriginPlace: PlaceDetails? = null,
-    val selectedDestinationPlace: PlaceDetails? = null,
-    val activeRoute: DirectionsRoute? = null,
-    val isRouteLoading: Boolean = false,
-    val routeErrorMessage: String? = null,
-)
-
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class MapViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState())
@@ -50,18 +28,17 @@ class MapViewModel : ViewModel() {
 
     private var service: OlaMapsService? = null
 
-    val explorePredictions: StateFlow<List<Prediction>> = _uiState
-        .map { it.exploreSearchQuery }
+    val searchPredictions: StateFlow<List<Prediction>> = _uiState
+        .map { it.searchQuery }
         .debounce(450)
         .distinctUntilChanged()
         .flatMapLatest { query ->
             flow {
-                if (query.length <= 2) {
-                    emit(emptyList())
-                } else {
-                    _uiState.update { it.copy(isExploreSearchLoading = true) }
+                if (query.length <= 2) { emit(emptyList()) }
+                else {
+                    _uiState.update { it.copy(isSearchLoading = true) }
                     emit(service?.autocomplete(query) ?: emptyList())
-                    _uiState.update { it.copy(isExploreSearchLoading = false) }
+                    _uiState.update { it.copy(isSearchLoading = false) }
                 }
             }
         }
@@ -73,9 +50,8 @@ class MapViewModel : ViewModel() {
         .distinctUntilChanged()
         .flatMapLatest { query ->
             flow {
-                if (query.length <= 2) {
-                    emit(emptyList())
-                } else {
+                if (query.length <= 2) { emit(emptyList()) }
+                else {
                     _uiState.update { it.copy(isDirectionsSearchLoading = true) }
                     emit(service?.autocomplete(query) ?: emptyList())
                     _uiState.update { it.copy(isDirectionsSearchLoading = false) }
@@ -90,48 +66,43 @@ class MapViewModel : ViewModel() {
         }
     }
 
-    fun selectTab(tab: SampleTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
+    fun selectFeature(feature: DemoFeature) {
+        _uiState.update { it.copy(selectedFeature = feature, showStyleSheet = false) }
     }
 
     fun selectMapStyle(style: LeaflektMapStyle) {
-        _uiState.update { it.copy(selectedMapStyle = style, showStyleSheet = false) }
+        _uiState.update { it.copy(selectedMapStyle = style) }
     }
 
     fun showStyleSheet(show: Boolean) {
         _uiState.update { it.copy(showStyleSheet = show) }
     }
 
-    fun onMapReady(controller: LeaflektController) {
-        _uiState.update { it.copy(controller = controller) }
+    // ── Search ──
+
+    fun onSearchQueryChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query, selectedSearchPlace = null) }
     }
 
-    fun centerOnCurrentLocation() {
-        _uiState.value.controller?.centerOnCurrentLocation()
-    }
-
-    fun onExploreSearchQueryChange(query: String) {
-        _uiState.update { it.copy(exploreSearchQuery = query) }
-    }
-
-    fun selectExplorePrediction(prediction: Prediction) {
-        _uiState.update { it.copy(exploreSearchQuery = prediction.description) }
+    fun selectSearchPrediction(prediction: Prediction) {
+        _uiState.update { it.copy(searchQuery = prediction.description, isSearchLoading = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isExploreSearchLoading = true) }
-            val details = service?.getPlaceDetails(prediction.placeId)
-            _uiState.update { it.copy(isExploreSearchLoading = false, selectedExplorePlace = details) }
+            val place = service?.getPlaceDetails(prediction.placeId)
+            _uiState.update { it.copy(selectedSearchPlace = place, isSearchLoading = false) }
         }
     }
 
-    fun clearExploreSearch() {
-        _uiState.update { it.copy(exploreSearchQuery = "", selectedExplorePlace = null) }
+    fun clearSearch() {
+        _uiState.update { it.copy(searchQuery = "", selectedSearchPlace = null) }
     }
+
+    // ── Directions ──
 
     fun beginDirectionsSearch(endpoint: DirectionsEndpoint) {
-        _uiState.update { it.copy(activeDirectionsEndpoint = endpoint, directionsSearchQuery = "") }
+        _uiState.update { it.copy(activeDirectionsEndpoint = endpoint, directionsSearchQuery = "", showDirectionsPicker = true) }
     }
 
-    fun onDirectionsSearchQueryChange(query: String) {
+    fun onDirectionsQueryChange(query: String) {
         _uiState.update { it.copy(directionsSearchQuery = query) }
     }
 
@@ -139,62 +110,64 @@ class MapViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isDirectionsSearchLoading = true, directionsSearchQuery = prediction.description) }
             val place = service?.getPlaceDetails(prediction.placeId)
-            assignDirectionsPlace(place)
-            _uiState.update { it.copy(directionsSearchQuery = "", isDirectionsSearchLoading = false) }
-            refreshRouteIfPossible()
+            _uiState.update { state ->
+                when (state.activeDirectionsEndpoint) {
+                    DirectionsEndpoint.Origin -> state.copy(directionsOrigin = place)
+                    DirectionsEndpoint.Destination -> state.copy(directionsDestination = place)
+                }.copy(isDirectionsSearchLoading = false, directionsSearchQuery = "", showDirectionsPicker = false)
+            }
+            refreshRoute()
         }
-    }
-
-    fun clearDirectionsSearch() {
-        _uiState.update { it.copy(directionsSearchQuery = "") }
     }
 
     fun clearDirectionsPlace(endpoint: DirectionsEndpoint) {
         _uiState.update {
             it.copy(
-                selectedOriginPlace = if (endpoint == DirectionsEndpoint.Origin) null else it.selectedOriginPlace,
-                selectedDestinationPlace = if (endpoint == DirectionsEndpoint.Destination) null else it.selectedDestinationPlace,
-                activeRoute = null,
-                routeErrorMessage = null,
+                directionsOrigin = if (endpoint == DirectionsEndpoint.Origin) null else it.directionsOrigin,
+                directionsDestination = if (endpoint == DirectionsEndpoint.Destination) null else it.directionsDestination,
+                activeRoute = null, routeError = null,
             )
         }
     }
 
-    fun swapDirectionsPlaces() {
-        val prevOrigin = _uiState.value.selectedOriginPlace
-        val prevDest = _uiState.value.selectedDestinationPlace
-        _uiState.update { it.copy(selectedOriginPlace = prevDest, selectedDestinationPlace = prevOrigin) }
-        refreshRouteIfPossible()
+    fun dismissDirectionsPicker() {
+        _uiState.update { it.copy(showDirectionsPicker = false, directionsSearchQuery = "") }
     }
 
-    fun refreshRouteIfPossible() {
+    fun swapDirectionsPlaces() {
+        val s = _uiState.value
+        _uiState.update { it.copy(directionsOrigin = s.directionsDestination, directionsDestination = s.directionsOrigin) }
+        refreshRoute()
+    }
+
+    fun toggleDirectionsExpanded() {
+        _uiState.update { it.copy(isDirectionsExpanded = !it.isDirectionsExpanded) }
+    }
+
+    fun refreshRoute() {
         val state = _uiState.value
-        val origin = state.selectedOriginPlace?.geometry?.location
-        val dest = state.selectedDestinationPlace?.geometry?.location
+        val origin = state.directionsOrigin?.geometry?.location
+        val dest = state.directionsDestination?.geometry?.location
         if (origin == null || dest == null) {
-            _uiState.update { it.copy(activeRoute = null, routeErrorMessage = null, isRouteLoading = false) }
+            _uiState.update { it.copy(activeRoute = null, routeError = null) }
             return
         }
-
         viewModelScope.launch {
-            _uiState.update { it.copy(isRouteLoading = true, routeErrorMessage = null) }
+            _uiState.update { it.copy(isRouteLoading = true, routeError = null) }
             val route = service?.getDirections(origin, dest)
             _uiState.update {
                 it.copy(
                     activeRoute = route,
-                    routeErrorMessage = if (route == null) "Unable to load directions for the selected places." else null,
+                    routeError = if (route == null) "Could not load route." else null,
                     isRouteLoading = false,
                 )
             }
         }
     }
 
-    private fun assignDirectionsPlace(place: PlaceDetails?) {
-        _uiState.update {
-            when (it.activeDirectionsEndpoint) {
-                DirectionsEndpoint.Origin -> it.copy(selectedOriginPlace = place)
-                DirectionsEndpoint.Destination -> it.copy(selectedDestinationPlace = place)
-            }
-        }
+    // ── Vehicle speed ──
+
+    fun setVehicleSpeed(ms: Long) {
+        _uiState.update { it.copy(vehicleSpeedMs = ms) }
     }
 }

@@ -61,39 +61,39 @@ class OlaMapsService {
         let originStr = "\(origin.lat),\(origin.lng)"
         let destStr = "\(destination.lat),\(destination.lng)"
 
-        // Try POST first, fall back to GET
-        var request = URLRequest(url: URL(string: "https://api.olamaps.io/routing/v1/directions")!)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var components = URLComponents(string: "https://api.olamaps.io/routing/v1/directions")!
+        components.queryItems = [
+            URLQueryItem(name: "origin", value: originStr),
+            URLQueryItem(name: "destination", value: destStr),
+            URLQueryItem(name: "overview", value: "full"),
+            URLQueryItem(name: "alternatives", value: "false"),
+            URLQueryItem(name: "steps", value: "false"),
+            URLQueryItem(name: "api_key", value: apiKey),
+        ]
+        guard let url = components.url else { return nil }
 
-        let body = "origin=\(originStr)&destination=\(destStr)&overview=full&alternatives=false&steps=false&api_key=\(apiKey)"
-        request.httpBody = body.data(using: .utf8)
+        // Try POST first (matches KMP behaviour), fall back to GET
+        var postRequest = URLRequest(url: url)
+        postRequest.httpMethod = "POST"
 
         return await withCheckedContinuation { continuation in
-            session.dataTask(with: request) { data, response, error in
-                let httpResp = response as? HTTPURLResponse
-                if httpResp?.statusCode == 405 {
-                    // Fall back to GET
-                    var components = URLComponents(string: "https://api.olamaps.io/routing/v1/directions")!
-                    components.queryItems = [
-                        URLQueryItem(name: "origin", value: originStr),
-                        URLQueryItem(name: "destination", value: destStr),
-                        URLQueryItem(name: "overview", value: "full"),
-                        URLQueryItem(name: "alternatives", value: "false"),
-                        URLQueryItem(name: "steps", value: "false"),
-                        URLQueryItem(name: "api_key", value: self.apiKey),
-                    ]
-                    guard let getURL = components.url else { continuation.resume(returning: nil); return }
-                    self.session.dataTask(with: getURL) { data, _, _ in
-                        guard let data = data else { continuation.resume(returning: nil); return }
-                        let route = self.parseDirectionsResponse(data)
-                        continuation.resume(returning: route)
-                    }.resume()
-                } else {
-                    guard let data = data else { continuation.resume(returning: nil); return }
-                    let route = self.parseDirectionsResponse(data)
+            self.session.dataTask(with: postRequest) { data, response, error in
+                if let data = data, let route = self.parseDirectionsResponse(data) {
                     continuation.resume(returning: route)
+                    return
                 }
+                // POST failed or returned unparseable response — fall back to GET
+                print("[OlaMaps] POST directions failed (error: \(error?.localizedDescription ?? "none"), response: \(String(data: data ?? Data(), encoding: .utf8) ?? "nil")), retrying GET")
+                self.session.dataTask(with: url) { data, _, error in
+                    if let error = error {
+                        print("[OlaMaps] GET directions error: \(error)")
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    guard let data = data else { continuation.resume(returning: nil); return }
+                    print("[OlaMaps] GET directions response: \(String(data: data, encoding: .utf8) ?? "nil")")
+                    continuation.resume(returning: self.parseDirectionsResponse(data))
+                }.resume()
             }.resume()
         }
     }

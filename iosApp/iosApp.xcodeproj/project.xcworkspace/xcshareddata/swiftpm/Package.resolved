@@ -1,15 +1,6 @@
 {
-  "originHash" : "81c21fe6b7bdbe7fd2c066769947f275286bcf2eb199facad9eca635f98c83b3",
+  "originHash" : "",
   "pins" : [
-    {
-      "identity" : "leaflekt-maps",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/binayshaw7777/Leaflekt-Maps",
-      "state" : {
-        "revision" : "39e515cc7be1f8e4b4e011c4dd3ee1b82c0578f6",
-        "version" : "1.0.5"
-      }
-    }
   ],
   "version" : 3
 }

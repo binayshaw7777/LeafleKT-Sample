@@ -32,7 +32,7 @@ class OlaMapsService(private val apiKey: String) {
             }
             val body = response.bodyAsText()
             json.decodeFromString<AutocompleteResponse>(body).predictions
-        }.getOrDefault(emptyList())
+        }.onFailure { println("OlaMaps autocomplete error: $it") }.getOrDefault(emptyList())
     }
 
     suspend fun getPlaceDetails(placeId: String): PlaceDetails? {
@@ -45,7 +45,7 @@ class OlaMapsService(private val apiKey: String) {
             }.bodyAsText().let { body ->
                 json.decodeFromString<PlaceDetailsResponse>(body).result
             }
-        }.getOrNull()
+        }.onFailure { println("OlaMaps placeDetails error: $it") }.getOrNull()
     }
 
     suspend fun getDirections(

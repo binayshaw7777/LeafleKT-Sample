@@ -193,7 +193,14 @@ func decodePolylineSource(_ source: Any?) -> [LeaflektLatLng]? {
 }
 
 private func doubleValue(_ dict: [String: Any], _ key: String) -> Double? {
-    dict[key] as? Double
+    if let d = dict[key] as? Double { return d }
+    if let i = dict[key] as? Int { return Double(i) }
+    // OlaMaps wraps distance/duration as {"text": "...", "value": 1234}
+    if let obj = dict[key] as? [String: Any] {
+        if let d = obj["value"] as? Double { return d }
+        if let i = obj["value"] as? Int { return Double(i) }
+    }
+    return nil
 }
 
 private func sumLegValue(_ route: [String: Any], _ key: String) -> Double? {
@@ -220,8 +227,8 @@ func decodePolyline(_ encoded: String) -> [LeaflektLatLng] {
     var lat = 0, lng = 0
 
     while index < encoded.endIndex {
-        lat = decodeValue(encoded, index: &index)
-        lng = decodeValue(encoded, index: &index)
+        lat += decodeValue(encoded, index: &index)
+        lng += decodeValue(encoded, index: &index)
         points.append(LeaflektLatLng(latitude: Double(lat) / 1E5, longitude: Double(lng) / 1E5))
     }
     return points

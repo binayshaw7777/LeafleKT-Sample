@@ -1,6 +1,6 @@
 [versions]
 agp = "9.0.1"
-leaflekt = "1.0.5-LOCAL"
+leaflekt = "1.1.0"
 android-compileSdk = "36"
 android-minSdk = "24"
 android-targetSdk = "36"

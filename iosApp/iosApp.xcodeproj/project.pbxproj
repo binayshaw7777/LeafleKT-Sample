@@ -121,7 +121,7 @@
 			mainGroup = 000078C2E4D296C0FC900093;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B50CDA4B2FD55FD700554FFA /* XCRemoteSwiftPackageReference "Leaflekt-Maps" */,
+				B50CDA4B2FD55FD700554FFA /* XCLocalSwiftPackageReference "../../Leaflekt-Maps" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 391B6A1B2BD05F2159870AED /* Products */;
@@ -378,21 +378,17 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		B50CDA4B2FD55FD700554FFA /* XCRemoteSwiftPackageReference "Leaflekt-Maps" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/binayshaw7777/Leaflekt-Maps";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.1;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		B50CDA4B2FD55FD700554FFA /* XCLocalSwiftPackageReference "../../Leaflekt-Maps" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../Leaflekt-Maps";
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		B50CDA4C2FD55FD700554FFA /* LeaflektMap */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B50CDA4B2FD55FD700554FFA /* XCRemoteSwiftPackageReference "Leaflekt-Maps" */;
+			package = B50CDA4B2FD55FD700554FFA /* XCLocalSwiftPackageReference "../../Leaflekt-Maps" */;
 			productName = LeaflektMap;
 		};
 /* End XCSwiftPackageProductDependency section */
